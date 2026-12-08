@@ -1,0 +1,246 @@
+---
+title: "Guides"
+description: "Models, voice, agents, teams, approvals, built-in tools, MCP servers, tool drivers and local models in Python."
+---
+
+Each guide shows the main use. The [Python SDK README](https://github.com/nexalware/nexalware-agentos/tree/main/sdks/python) has every option.
+
+## Talk to models
+
+```python
+from nexalware_agentos import Message, models
+
+reply = models.chat("nexalware/standard", "Explain MQTT in one sentence.")
+print(reply.text, reply.model, reply.usage.output_tokens)
+
+with models.stream("nexalware/standard", "Write a haiku about sensors.") as stream:
+    for text in stream:
+        print(text, end="", flush=True)
+
+history = [Message("user", "My name is Ada."), Message("assistant", "Hi Ada!"), Message("user", "What is my name?")]
+print(models.chat("nexalware/small", history, system="Be brief.").text)
+
+models.chat("nexalware/standard", [Message("user", "Which plant looks healthier?", images=["a.jpg", "b.jpg"])])
+```
+
+- **Quality levels:** `nexalware/frontier`, `nexalware/standard` and `nexalware/small`, plus `nexalware/agent` for agents. Or name a model, e.g. `anthropic/claude-sonnet-5-5`.
+- **Fallback:** if a provider is down or rate-limited, another model of the same level answers with the same history. A stream falls back only before its first word.
+- **Images:** PNG, JPEG, GIF and WebP up to 5 MiB each. Requests with images go only to models that can read them.
+- **Errors** raise `NexalwareError`. Its `code` never changes between versions (e.g. `upstream_rate_limited`), and `retry_after` gives seconds to wait when the engine knows.
+
+## Voice
+
+```python
+from nexalware_agentos import audio
+
+print(audio.transcribe("voice-note.ogg").text)                           # speech to text
+audio.speak("Your AC is off.", voice=["diana", "nova"]).play()           # diana first, nova if diana is unavailable
+
+for voice in audio.list_voices(usable_only=True):
+    print(voice.name, voice.model)
+audio.preview("diana").play()
+```
+
+Voices are tried in your order, and a model with none of them is never used, so your app never changes to a voice you did not choose. Name a list of voices in `nexalware.toml` (`[models.voices.alisa]`) to change them without changing code. With a `thread`, a conversation that had to switch voice keeps the new one until it has been quiet for an hour.
+
+## Agents
+
+An agent is a model that uses your functions as tools. It decides which to call, reads what they return, and keeps going until it can answer. Any function with type hints and a docstring works.
+
+```python
+from nexalware_agentos import Agent
+
+
+def weather(city: str) -> str:
+    """Get today's weather in a city.
+
+    Args:
+        city: The city's name, e.g. Lagos.
+    """
+    return f"{city}: 31°C and sunny"
+
+
+agent = Agent(instructions="You are a friendly travel helper.", tools=[weather], memory=True)
+chat_id = "chat-ada"
+
+agent.run("I'm flying to Lagos on Friday.", thread=chat_id)
+print(agent.run("What's the weather where I'm going?", thread=chat_id).text)   # it remembers Lagos
+
+for text in agent.stream("Plan my trip", thread=chat_id):          # words as they are written
+    print(text, end="", flush=True)
+print()
+
+run = agent.stream("Plan a trip to Lagos")
+run.send("Make it a weekend trip", interrupt=True)                  # the person adds a message mid-run
+for text in run:
+    print(text, end="", flush=True)
+```
+
+- **Limits:** `max_steps`, `timeout` and `max_cost_usd`, enforced by the engine. Each reply says how many steps and tool calls the run took, its `usage` and its `cost_usd`.
+- **Async apps:** `await agent.arun(...)` and `async for text in agent.astream(...)`.
+- **Every step:** `agent.stream(..., events=True)` gives tool calls, progress, approvals and sign-ins as `AgentEvent`s.
+- **Memory:** `memory=True` keeps each conversation (`thread`) in the store the owner chose: a private SQLite file by default, Postgres, or none. `agent.forget(thread)` deletes one. Images are never kept.
+- **Tools:** use `@tool(parallel=False)` for a function that must never run twice at once. A `ToolContext` parameter tells a tool which user and conversation it works for.
+- **From the terminal:** `nexalware agentos run "task"` tries an agent and shows its steps and cost.
+
+## Teams and crew agents
+
+```python
+from nexalware_agentos import Agent, toolbox
+
+researcher = Agent(
+    name="researcher",
+    instructions="Find facts and cite them.",
+    tools=[toolbox.web_search, toolbox.web_fetch],
+)
+writer = Agent(name="writer", tools=[researcher.as_tool("Finds facts on the web.")])
+print(writer.run("Write a short brief on soil sensors.").text)
+```
+
+- An agent used as a tool sees only the task it was given. Its time and cost count towards the caller's limits, and teams nest at most 3 levels deep.
+- **Crew agents:** for a request with independent parts, an agent can start crew agents that work at the same time and combine their answers, with no extra code. They share the agent's limits and approver. `crew_agents=0` turns them off.
+
+## Actions that need a yes first
+
+```python
+from nexalware_agentos import Agent, ToolContext, actions, ask_in_terminal, tool
+
+SENT: dict[str, str] = {}
+
+
+@tool(approval=True, effects=["money"], amount="amount", max_amount=500, max_total=1000)
+def send_money(to: str, amount: float, context: ToolContext) -> str:
+    """Send money to a saved payee.
+
+    Args:
+        to: The payee's saved name.
+        amount: How much to send, in US dollars.
+    """
+    if context.idempotency_key in SENT:                   # the same call never pays twice
+        return SENT[context.idempotency_key]
+    SENT[context.idempotency_key] = f"sent ${amount:.2f} to {to}"
+    return SENT[context.idempotency_key]
+
+
+agent = Agent(tools=[send_money], approver=ask_in_terminal)   # or your own function, e.g. a button in your app
+print(agent.run("Send $25 to Tunde for lunch.").text)
+
+for action in actions.list(status="unknown"):                # calls whose outcome never arrived
+    print(action.tool, action.arguments)
+```
+
+- The approver sees the exact call, built from the arguments and never from the model's words. They answer yes, no, yes for the rest of the run, or (for built-in tools) always.
+- The engine refuses amounts over `max_amount` or `max_total` before asking anyone, flags repeated calls, and remembers a no for the whole run.
+- Every sensitive call is written to the **action log** before it runs. If its result never arrives, it stays `unknown` until someone records what happened with `nexalware agentos actions resolve`.
+
+## Built-in tools
+
+One line lets an agent use the computer the way a person uses a terminal. It starts in your program's folder and works there freely. It asks first before deleting anything, changing other folders, using the internet from a command, installing software or opening files that hold keys.
+
+```python
+from nexalware_agentos import Agent, ask_in_terminal, toolbox
+
+agent = Agent(tools=[toolbox.computer], approver=ask_in_terminal)
+agent.run("Run the tests, fix what fails, and delete old log files.")
+```
+
+<details>
+<summary>Every built-in tool</summary>
+
+| Tool | What the agent can do |
+|---|---|
+| `toolbox.computer` | Everything below, in one line. Take parts away with `toolbox.computer(never_use_these_tools=["clipboard"])`. Limit folders with `can_only_use=["~/projects"]` |
+| `toolbox.terminal` | Run commands in the computer's own shell, start and stop servers and long builds, install programs the tools need (asks first) |
+| `toolbox.files` | Read, list, find, search, write and edit files (many files at once, all or nothing), make folders, copy, move, delete to the trash |
+| `toolbox.screenshot` | Take a picture of the screen and show it to the model; asks every time |
+| `toolbox.record_screen` | Record a video of the screen in the background, up to an hour, while you carry on; it stops by itself or when you say stop; asks every time |
+| `toolbox.clipboard` | Read the clipboard or put text on it; asks first |
+| `toolbox.open` | Open a file, a web link or (on macOS) an app; never runs programs |
+| `toolbox.notify` | Show a notification on the screen |
+| `toolbox.web_search` | Free web search: the model's own search (Claude's), or SearXNG on this computer (`nexalware agentos searxng install`) |
+| `toolbox.web_fetch` | Read a web page or PDF, keeping headings, code and links |
+| `toolbox.read_site` | Read up to 30 pages of one part of a site, following its robots.txt |
+| `toolbox.clock` | Get the date, time and time zone |
+| `toolbox.mouse_and_keyboard` | Click, type and press keys; asks every time |
+
+</details>
+
+Commands run in a sandbox: macOS's own, and bubblewrap on Linux. The sandbox lets them change only approved folders and keeps them off the internet until allowed. On Windows the sandbox (an AppContainer) does not work yet, so every command asks you first. Deleted files go to `.nexalware/trash`. The person sees every file change and command as it happens, through the agent's `notifier`. `nexalware agentos approvals list` shows what was allowed always, and `approvals forget` takes it back.
+
+## MCP servers
+
+An MCP server offers tools someone else made, such as GitHub's, Slack's or a database's. Any of them works with one line, whether it is a program on this computer or a server on the internet.
+
+```python
+from nexalware_agentos import MCP, Agent, ask_in_terminal
+
+notes = MCP("notes", start_command="npx @modelcontextprotocol/server-filesystem ~/notes")
+github = MCP(
+    "github",
+    url="https://api.githubcopilot.com/mcp/",
+    run_without_asking=["get_me", "list_commits"],
+    never_use_these_tools=["delete_file"],
+)
+
+agent = Agent(tools=[notes, github], approver=ask_in_terminal)
+agent.run("Which of my notes mention the release? Then list this week's commits.")
+```
+
+<details>
+<summary>Every MCP setting</summary>
+
+| Setting | What it does |
+|---|---|
+| `start_command="..."` | A program on this computer, as you would type it in a terminal. It starts in the agent's folder |
+| `url="https://..."` | A server on the internet |
+| `secrets={"SERVER_NAME": "NAME_IN_ENV"}` | Keys for a program, read from `.env` and given to it alone. Any number |
+| `headers={"Authorization": "Bearer {NAME_IN_ENV}"}` | Keys for a server on the internet. `{NAME}` is filled in from `.env` |
+| `use_only_these_tools=[...]` | The agent gets only these tools |
+| `never_use_these_tools=[...]` | The agent never gets these. The model does not even see them |
+| `run_without_asking=[...]` | These run without asking. **Every other tool asks first** |
+| `each_user_has_own_account=True` | Each user of your app signs in with their own account, or brings their own key with `run(..., user_secrets={...})` |
+| `download_if_missing=True` | Let `npx`, `uvx` and `docker` download what the command needs. Off by default |
+| `seconds_per_call=120` | How long one call may take. 60 by default |
+| `sign_in_app_id`, `sign_in_app_secret` | For services that do not let apps register themselves: the names in `.env` of the app you registered with the service |
+
+</details>
+
+- **Look before you use it:** `notes.check()` returns each problem with steps to fix it. `notes.tools()` lists every tool, whether the agent gets it and whether it asks first. `notes.call("tool", **arguments)` calls one tool from your code, with no AI cost. In the terminal, use `nexalware agentos mcp check` and `mcp tools`.
+- **Signing in, with no tokens to copy:** the first time an agent uses a server that needs an account, the person gets a link, which opens in the browser by default (`Agent(ask_to_sign_in=...)` changes how). They sign in and the agent carries on. Sign-ins are kept encrypted on your machine and renewed automatically. `github.sign_in()` signs in now, and `nexalware agentos mcp sign-ins` lists sign-ins.
+- **Nothing downloads by itself:** `npx`, `uvx` and `docker` are started so they never download. A missing program or package is explained with steps, and `nexalware agentos mcp install -- <command>` says what will be downloaded and asks first.
+- **Existing setups work:** `MCP.load("mcp.json")` reads the file Claude Desktop, Cursor and VS Code use. Keys typed into that file are never used; they are read from `.env` by name.
+
+## Tool drivers
+
+A tool driver is a program, in any language, that gives agents tools. Write it once and agents from every SDK use it. The owner lists it in `nexalware.toml`, and the engine starts it and keeps it running:
+
+```toml
+[drivers.weather]
+kind = "tool"
+command = ["./drivers/weather"]
+secrets = ["WEATHER_API_KEY"]                 # the only keys it receives
+```
+
+```python
+from nexalware_agentos import Agent, Driver, ask_in_terminal
+
+agent = Agent(tools=[Driver("weather", ask_before_using=["send_alert"])], approver=ask_in_terminal)
+print(agent.run("Warn the team if it will rain in Lagos.").text)
+```
+
+Each tool says what it touches and whether it changes something, so the owner's rules decide what asks first, and changes go to the action log. Start one with `nexalware agentos driver new weather -kind tool`, a working Go project made with the driver kit, and check it with `driver test -kind tool -- ./weather`.
+
+## Local models with Ollama
+
+Local models run on your own machine, with no key and no internet. Nothing is downloaded unless you ask:
+
+```bash
+nexalware agentos ollama install     # the official installer, after you confirm
+# then set OLLAMA_BASE_URL=http://127.0.0.1:11434/v1 in .env
+nexalware agentos ollama pull        # download the catalog's local models, with progress
+nexalware agentos ollama status
+```
+
+## Choosing models
+
+`nexalware agentos models check` lists what each provider offers now and walks you through choosing, one question at a time. New models first do two short practice tasks: one checks that they call tools reliably, the other that they recover when a command fails. Only models that pass are used for agents and commands. Run it again when you add a key, download a model, or a provider changes its list. `nexalware agentos models` shows the catalog.

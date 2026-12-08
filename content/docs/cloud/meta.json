@@ -1,0 +1,7 @@
+{
+  "title": "Cloud",
+  "description": "Hosted dashboards, traces and models",
+  "root": true,
+  "icon": "Cloud",
+  "pages": ["index"]
+}

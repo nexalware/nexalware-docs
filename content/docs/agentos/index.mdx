@@ -1,0 +1,76 @@
+---
+title: Nexalware AgentOS
+description: The open-source operating system for AI agents. Build an agent in a few lines of code, on your own machine.
+---
+
+AgentOS is a small engine that runs on your laptop, server or board. You build agents with the SDK for your language: programs where an AI model reasons, uses tools, remembers conversations, asks a person before risky actions, and works on your computer and with other services.
+
+It works with OpenAI, Anthropic, Groq, any OpenAI-compatible server, and free local models with Ollama, and falls back to another model when a provider fails. Your keys, prompts and data never pass through Nexalware.
+
+## Quick start
+
+```bash
+pip install nexalware-agentos     # the engine comes inside the package
+nexalware agentos init            # set up this folder and start the engine
+```
+
+Put one provider's key in `.env` (for example `GROQ_API_KEY=your-key`), then:
+
+```python
+from nexalware_agentos import Agent, toolbox
+
+agent = Agent(tools=[toolbox.computer], title="My agent")
+agent.run()   # a conversation in the terminal, like a coding assistant
+```
+
+That's a working agent that can use your terminal and files, in a sandbox, asking you before anything risky.
+
+<Cards>
+  <Card title="Getting started" href="/docs/agentos/python/getting-started">
+    From an empty folder to a working agent in five steps.
+  </Card>
+  <Card title="Use cases, with complete code" href="/docs/agentos/python/use-cases">
+    29 complete programs: web apps, bots, voice, scheduled jobs and more.
+  </Card>
+</Cards>
+
+## Your language
+
+AgentOS has one engine and an SDK for each language. The engine does the real work, so every SDK behaves the same, and the pages under **For every language** apply to all of them.
+
+| Language | Status |
+|---|---|
+| [Python](/docs/agentos/python/getting-started) | Ready |
+| [TypeScript](/docs/agentos/typescript) | In progress |
+| [Go](/docs/agentos/go) | Planned. The engine can already run inside a Go program |
+
+## What you get
+
+| Area | What you get |
+|---|---|
+| **Models** | One API for OpenAI, Anthropic, Groq, Ollama and any OpenAI-compatible server; quality levels; automatic fallback; streaming |
+| **Voice and images** | Speech to text, text to speech with your own fallback voices, and models that look at pictures or the screen |
+| **Agents** | Your functions as tools, limits on steps, time and cost, memory per conversation, teams and crew agents |
+| **Built-in tools** | `toolbox.computer`: terminal, files, screen, clipboard, web search and reading, mouse and keyboard |
+| **Approvals and action log** | Tools that ask a person first, amount limits, and a log of every sensitive call and how it ended |
+| **Sandbox** | Commands change only approved folders and stay off the internet until allowed: macOS's own sandbox, bubblewrap on Linux |
+| **MCP servers** | Any MCP server in one line, with signing in to accounts and every tool asking first by default |
+| **Drivers** | Add models and tools written in any language |
+| **Runs anywhere** | One small program with no Docker, database or server to set up: macOS, Linux and Windows, down to a Raspberry Pi |
+
+The [security model](/docs/agentos/security) explains what protects you, and what a prompt injection can and cannot do.
+
+## Roadmap
+
+| | Status |
+|---|---|
+| Python SDK | Ready |
+| TypeScript SDK | In progress |
+| Go SDK | Planned |
+| Sandbox on Windows | Planned. Until then, every command asks first on Windows |
+| Runs that resume after the engine restarts | Planned. Today a run stops if the engine stops; the action log keeps what was done |
+| Tracing export (OpenTelemetry) | Planned. Today: the action log, usage records and `engine logs` |
+| Automatic tests for agent behaviour (evals) | Planned |
+| Agents on other machines, agent-to-agent | Planned |
+
+AgentOS is an early preview (0.x): names and settings may still change between previews. The [CHANGELOG](https://github.com/nexalware/nexalware-agentos/blob/main/CHANGELOG.md) lists every change, and the code is on [GitHub](https://github.com/nexalware/nexalware-agentos).

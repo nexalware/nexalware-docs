@@ -6,9 +6,9 @@ export const docsImageRoute = '/og/docs';
 export const docsContentRoute = '/llms.mdx/docs';
 
 export const gitConfig = {
-  user: 'Darrey1',
-  repo: 'nexalware-homepage',
-  branch: 'master',
+  user: 'nexalware',
+  repo: 'docs',
+  branch: 'main',
 };
 
 const getContentUrl = createGetUrl(docsContentRoute);

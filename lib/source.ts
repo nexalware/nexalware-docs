@@ -29,7 +29,7 @@ export const source = loader(
     docs: docs.toFumadocsSource(),
     openapi: await openapi.staticSource({
       groupBy: 'tag',
-      baseDir: 'reference',
+      baseDir: 'devices/reference',
       // Default naming mirrors the raw URL path segment-for-segment (every
       // endpoint starts with /api/v1/..., so the sidebar ends up nesting
       // Api > V1 > Devices > {deviceId} > ... for literally every operation -

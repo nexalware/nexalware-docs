@@ -1,38 +1,36 @@
 import Image from 'next/image';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 
-// Nav mirrors the marketing site's logo + "nexalware" wordmark pattern
-// (see frontend/src/components/navbar.tsx), reading as the docs site by
-// appending a dimmer "docs" label instead of duplicating the whole brand.
+/** Shared layout options: the nexalware mark and wordmark with a "docs" label, as on nexalware.com, and its links. */
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      url: '/',
+      url: '/docs',
       title: (
         <>
           <Image
-            src="/logo-dark.jpeg"
-            alt="nexalware"
-            width={24}
-            height={24}
-            className="rounded-full"
+            src="/android-chrome-192x192.png"
+            alt=""
+            width={192}
+            height={192}
+            className="size-7 shrink-0 rounded-full"
           />
-          <span className="font-semibold tracking-tight text-white">
+          <span className="text-lg leading-none font-semibold tracking-tight text-[var(--color-nxw-bone)]">
             nexalware
           </span>
-          <span className="font-normal text-white/40">docs</span>
+          <span className="font-mono text-sm text-[var(--color-nxw-fog)]">docs</span>
         </>
       ),
     },
-    // Dark-mode only brand - no light/dark toggle.
     themeSwitch: {
       enabled: false,
     },
+    githubUrl: 'https://github.com/nexalware',
     links: [
       {
         type: 'main',
         text: 'nexalware.com',
-        url: 'https://nexalware.com',
+        url: 'https://www.nexalware.com',
         external: true,
       },
     ],

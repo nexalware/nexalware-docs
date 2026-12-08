@@ -1,0 +1,50 @@
+---
+title: "Configuration"
+description: "Where keys and settings live, and the main engine settings."
+---
+
+| | `.env` | `nexalware.toml` |
+|---|---|---|
+| Holds | Secrets: API keys, `OLLAMA_BASE_URL`, the engine token, the key that encrypts sign-ins | How the engine behaves: models, fallback, memory, what agents may do, drivers |
+| In git | Never; `init` adds it to `.gitignore` | Yes, so the whole team shares it |
+| Needed | At least one provider key | No; every setting has a default |
+
+Settings belong in your code first (`Agent(...)`, `MCP(...)`, `toolbox.computer(...)`). `nexalware.toml` is the owner's last word on the machine, for rules that every program on it must follow.
+
+## The main `nexalware.toml` sections
+
+```toml
+[engine]
+listen = "unix:.nexalware/engine.sock"        # or "tcp:127.0.0.1:7233"; other hosts need NEXALWARE_ENGINE_TOKEN
+
+[models]
+fallback_models = []                          # empty: the catalog chooses
+[models.providers.acme-vllm]                  # any OpenAI-compatible server
+kind = "openai_compatible"
+base_url = "https://llm.acme.internal/v1"
+api_key_env = "ACME_VLLM_KEY"
+[models.voices.alisa]                         # a named list of voices
+use = [{ voice = "diana" }, { voice = "nova" }]
+
+[agents]
+most_agents_at_once = 256                     # more are refused as busy, never slowed down
+
+[memory]
+store = "sqlite"                              # sqlite, postgres or none
+
+[tools.permissions]
+ask_first = ["screen", "clipboard", "money", "messages"]   # what always asks first
+never = []                                    # e.g. ["mcp"] or ["commands"]: refused on this machine
+agents_can_only_use = ["~/projects"]          # agents never work outside these folders, even if someone says yes
+
+[tools.mcp]
+allowed = true                                # false turns MCP servers off on this machine
+sign_in_return_address = ""                   # apps on a server: where the browser comes back after signing in
+
+[drivers.acme-llm]                            # a driver: a program you install
+kind = "model"                                # model or tool
+command = ["./drivers/acme-llm"]
+secrets = ["ACME_API_KEY"]
+```
+
+`nexalware agentos init` writes the full file with every setting explained. The [engine README](https://github.com/nexalware/nexalware-agentos/tree/main/engine#configuration) describes each one.

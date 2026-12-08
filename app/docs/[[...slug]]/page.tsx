@@ -6,7 +6,7 @@ import {
   DocsTitle,
   MarkdownCopyButton,
   ViewOptionsPopover,
-} from 'fumadocs-ui/layouts/docs/page';
+} from 'fumadocs-ui/layouts/notebook/page';
 import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import { OpenAPIPage } from '@/components/api-page';
@@ -56,10 +56,10 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
             <Callout type="warn" title="Dashboard-only">
               This mirrors what a human does from the Nexalware web app - it&apos;s not meant to
               be automated by a third-party integration, even though a session token from{' '}
-              <Link href="/docs/reference/authentication">Log in</Link> can technically call it. If
+              <Link href="/docs/devices/reference/authentication/log-in-and-obtain-a-session-token">Log in</Link> can technically call it. If
               you&apos;re building an integration that controls devices, use an API key instead:
               have an Owner/Admin grant it access to a device (a <code>DeviceGrant</code>), and
-              use the <Link href="/docs/reference/device-control">Device Control</Link> endpoints.
+              use the <Link href="/docs/devices/reference#reading-the-sidebar">Device Control</Link> endpoints.
             </Callout>
           )}
           <OpenAPIPage {...openApiProps} />

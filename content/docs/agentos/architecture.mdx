@@ -1,0 +1,36 @@
+---
+title: "How AgentOS works"
+description: "How the SDK, the engine and its modules fit together, and how to extend them."
+---
+
+## The parts
+
+```
+your code ──► SDK ──► AgentOS engine ──► OpenAI · Anthropic · Groq · Ollama · …
+                         │
+                         ├─ models: quality levels, fallback, circuit breakers, voice, images
+                         ├─ agents: the tool loop, crew agents, teams, limits, memory
+                         ├─ tools: the computer, the web, sandboxes, approvals, action log
+                         ├─ MCP servers ──► programs on this computer · servers on the internet
+                         └─ drivers ──► your own models and tools, in any language
+```
+
+Your code imports a small SDK. The SDK talks to the engine, which runs in the background on the same machine and does the real work: choosing a model, falling back, running the agent's steps and tools, asking people, and keeping track of usage. Because the logic lives in the engine, every SDK behaves the same. The engine is a small kernel running modules ([ADR 0005](https://github.com/nexalware/nexalware-agentos/blob/main/docs/adr/0005-kernel-and-extensibility.md)), and each module owns one section of `nexalware.toml`.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| [`engine/`](https://github.com/nexalware/nexalware-agentos/tree/main/engine) | The Go engine and the `nexalware` command-line tool |
+| [`proto/`](https://github.com/nexalware/nexalware-agentos/tree/main/proto) | The AgentOS protocol every SDK speaks, and the driver protocol |
+| [`sdks/python/`](https://github.com/nexalware/nexalware-agentos/tree/main/sdks/python) | The Python SDK |
+| [`engine/conformance/`](https://github.com/nexalware/nexalware-agentos/tree/main/engine/conformance) | The SDK conformance suite |
+| [`examples/`](https://github.com/nexalware/nexalware-agentos/tree/main/examples) | Example applications |
+| [`docs/adr/`](https://github.com/nexalware/nexalware-agentos/tree/main/docs/adr) | Architecture decisions: why AgentOS works the way it does |
+
+## Extending AgentOS
+
+- **Model drivers:** add models the engine has no built-in provider for, such as your company's model server, with a small program in any language. `nexalware agentos driver new <name>` creates a working one and `driver test` checks it. See [Drivers](https://github.com/nexalware/nexalware-agentos/tree/main/engine#drivers).
+- **Tool drivers:** write tools once, in any language, and every SDK's agents can use them: `Agent(tools=[Driver("weather")])`. Each tool says what it touches, so the owner's rules apply. `nexalware agentos driver new weather -kind tool` creates one. See [Tool drivers](https://github.com/nexalware/nexalware-agentos/tree/main/sdks/python#tool-drivers).
+- **Embedding:** run the whole engine inside a Go program, with no separate process. See [Embedding the engine in Go](https://github.com/nexalware/nexalware-agentos/tree/main/engine#embedding-the-engine-in-go).
+- **New SDKs:** every SDK speaks the same [AgentOS protocol](https://github.com/nexalware/nexalware-agentos/tree/main/proto), and the [conformance suite](https://github.com/nexalware/nexalware-agentos/tree/main/engine/conformance) proves an SDK behaves like the others.

@@ -1,0 +1,23 @@
+---
+title: "Command-line reference"
+description: "Every nexalware agentos command."
+---
+
+Every command is `nexalware agentos <command>`. Run `nexalware agentos help` for the list.
+
+| Command | What it does |
+|---|---|
+| `init` | Create `.env`, `nexalware.toml` and `AGENTOS.md`, protect `.env`, start the engine |
+| `engine start\|stop\|restart\|status\|logs` | Run and watch the engine |
+| `chat [-model m] [-system s] [-stream] "prompt"` | Ask a model once |
+| `run [-model m] [-thread id] [-max-cost usd] "task"` | Try an agent and see its steps and cost |
+| `transcribe <file>` · `speak -voice v "text"` · `voices` | Voice from the terminal |
+| `models` · `models check` | See the catalog; choose the models your app uses |
+| `actions list\|show\|resolve` | Review sensitive tool calls and record what really happened |
+| `approvals list\|forget` | See and remove what agents may always do without asking |
+| `mcp tools\|check\|install` | See an MCP server's tools, check servers, download one after asking |
+| `mcp sign-in\|sign-ins\|sign-out` | Sign in to MCP servers, list sign-ins and remove them |
+| `searxng install\|start\|stop\|status\|remove` | Free, private web search for agents (needs Docker) |
+| `ollama status\|install\|pull` | Local models; nothing downloads unless you ask |
+| `driver new\|test [-kind model\|tool]` | Create a model or tool driver, or check that one follows the driver protocol |
+| `conformance -- <runner>` | Check that an SDK behaves as every SDK must |

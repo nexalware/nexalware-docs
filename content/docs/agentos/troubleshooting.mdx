@@ -1,0 +1,67 @@
+---
+title: "Troubleshooting"
+description: "Common problems and how to fix them."
+---
+
+<details>
+<summary>"The engine is not running"</summary>
+
+Start it in your project's folder with `nexalware agentos engine start`, or let the SDK start it on its first call. `nexalware agentos engine status` shows its state, and `nexalware agentos engine logs -f` follows its log in `.nexalware/engine.log`.
+
+</details>
+
+<details>
+<summary>"The running engine is older than this SDK"</summary>
+
+You upgraded the package while an old engine was running. Run `nexalware agentos engine restart`.
+
+</details>
+
+<details>
+<summary>No model can answer, or "model not found"</summary>
+
+1. Check that `.env` has at least one provider key.
+2. Run `nexalware agentos models` to see which models are usable.
+3. Run `nexalware agentos models check` to update the models your providers offer now.
+
+</details>
+
+<details>
+<summary>Calls to a tool are rejected</summary>
+
+A tool that asks first needs an approver: `Agent(..., approver=ask_in_terminal)` or your own function. Without one, such calls are rejected and the first run warns you. Also check `never` and `agents_can_only_use` under `[tools.permissions]` in `nexalware.toml`.
+
+</details>
+
+<details>
+<summary>An MCP server "isn't downloaded yet"</summary>
+
+Nothing is downloaded by itself. Run the command the message gives, `nexalware agentos mcp install -- <start command>`, which says what it downloads and asks first. Or set `download_if_missing=True`.
+
+</details>
+
+<details>
+<summary>Signing in needs <code>NEXALWARE_SECRETS_KEY</code></summary>
+
+1. Run `nexalware agentos init` again. It adds the key to `.env` and changes nothing else.
+2. Run `nexalware agentos engine restart`.
+
+</details>
+
+<details>
+<summary>The sign-in page's port is in use</summary>
+
+Another program is using port 47619.
+1. Under `[tools.mcp]` in `nexalware.toml`, set `sign_in_return_address = "http://127.0.0.1:<another port>/nexalware/signed-in"`.
+2. Restart the engine.
+
+</details>
+
+<details>
+<summary>Screenshots are empty, or clicks do nothing, on macOS</summary>
+
+macOS asks for Screen Recording and Accessibility permission for the app that runs your program (e.g. Terminal or VS Code). The agent tells the person and opens System Settings at the right place. Allow it there and run again. A locked or sleeping screen also gives empty screenshots.
+
+</details>
+
+Still stuck? See [SUPPORT.md](https://github.com/nexalware/nexalware-agentos/blob/main/SUPPORT.md).

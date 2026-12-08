@@ -12,123 +12,80 @@ html > body[data-scroll-locked] {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Nexalware brand tokens - copied as static values from
-   frontend/src/app/globals.css (not imported; docs/ has its own build).
-   Dark-mode only, single teal accent.
+   Nexalware palette, the same values as the nexalware.com site
+   (frontend/web/site/src/app/globals.css); docs/ has its own build, so they
+   are copied, not imported. Dark only. Each product has its own accent:
+   Devices sage, AgentOS sky, Cloud lilac.
    ────────────────────────────────────────────────────────────────────────*/
-:root {
-  --color-nxw-bg: #0a0f0d;
-  --color-nxw-surface: #0b0f0d;
-  --color-nxw-surface-raise: #151917;
-  --color-nxw-surface-high: #1f1f1f;
-  --color-nxw-teal: #00d4aa;
-  --color-nxw-teal-dim: #00d4aa14;
-  --color-nxw-teal-glow: #00d4aa33;
-  --color-nxw-teal-border: #00d4aa55;
-  --color-nxw-success: #00b894;
-  --color-nxw-warning: #f6c90e;
-  --color-nxw-danger: #ff5c5c;
-  --color-nxw-text-primary: #ffffff;
-  --color-nxw-text-secondary: #b0b0b0;
-  --color-nxw-text-muted: #666666;
-  --color-nxw-border: #1f1f1f;
-  --color-nxw-border-light: #2a2a2a;
-
-  /* Fumadocs theme variables - remapped onto the Nexalware palette so every
-     built-in component (nav, sidebar, cards, search) picks up the brand
-     without touching Fumadocs internals. */
-  --color-fd-background: var(--color-nxw-bg);
-  --color-fd-foreground: var(--color-nxw-text-primary);
-  --color-fd-muted: var(--color-nxw-surface-raise);
-  --color-fd-muted-foreground: var(--color-nxw-text-secondary);
-  --color-fd-popover: var(--color-nxw-surface-raise);
-  --color-fd-popover-foreground: var(--color-nxw-text-primary);
-  --color-fd-card: var(--color-nxw-surface);
-  --color-fd-card-foreground: var(--color-nxw-text-primary);
-  --color-fd-border: var(--color-nxw-border);
-  --color-fd-primary: var(--color-nxw-teal);
-  --color-fd-primary-foreground: #00110c;
-  --color-fd-secondary: var(--color-nxw-surface-high);
-  --color-fd-secondary-foreground: var(--color-nxw-text-primary);
-  --color-fd-accent: var(--color-nxw-teal-dim);
-  --color-fd-accent-foreground: var(--color-nxw-teal);
-  --color-fd-ring: var(--color-nxw-teal-border);
-}
-
-/* Duplicated onto `.dark` explicitly (same specificity as `:root`, but this
-   guarantees the brand wins the cascade regardless of Tailwind v4's `@theme`
-   compilation order for the neutral preset's own `.dark { ... }` block). */
+:root,
 .dark {
-  --color-fd-background: var(--color-nxw-bg);
-  --color-fd-foreground: var(--color-nxw-text-primary);
-  --color-fd-muted: var(--color-nxw-surface-raise);
-  --color-fd-muted-foreground: var(--color-nxw-text-secondary);
-  --color-fd-popover: var(--color-nxw-surface-raise);
-  --color-fd-popover-foreground: var(--color-nxw-text-primary);
-  --color-fd-card: var(--color-nxw-surface);
-  --color-fd-card-foreground: var(--color-nxw-text-primary);
-  --color-fd-border: var(--color-nxw-border);
-  --color-fd-primary: var(--color-nxw-teal);
-  --color-fd-primary-foreground: #00110c;
-  --color-fd-secondary: var(--color-nxw-surface-high);
-  --color-fd-secondary-foreground: var(--color-nxw-text-primary);
-  --color-fd-accent: var(--color-nxw-teal-dim);
-  --color-fd-accent-foreground: var(--color-nxw-teal);
-  --color-fd-ring: var(--color-nxw-teal-border);
+  --color-nxw-canvas: #121317;
+  --color-nxw-ink: #0c0d10;
+  --color-nxw-raise: #1c1e21;
+  --color-nxw-steel: #272a2e;
+  --color-nxw-hairline: #3b3e45;
+  --color-nxw-fog: #878c99;
+  --color-nxw-ash: #b5b8c0;
+  --color-nxw-cloud: #d7d9dd;
+  --color-nxw-bone: #e5e7eb;
+  --color-nxw-sage: #93c9bc;
+  --color-nxw-sky: #7dc3f0;
+  --color-nxw-lilac: #c4a7ff;
+
+  /* Fumadocs theme variables, mapped onto the palette so every built-in
+     component (top bar, tabs, sidebar, cards, search, code) follows it. */
+  --color-fd-background: var(--color-nxw-canvas);
+  --color-fd-foreground: var(--color-nxw-bone);
+  --color-fd-muted: var(--color-nxw-raise);
+  --color-fd-muted-foreground: var(--color-nxw-fog);
+  --color-fd-popover: var(--color-nxw-raise);
+  --color-fd-popover-foreground: var(--color-nxw-bone);
+  --color-fd-card: var(--color-nxw-ink);
+  --color-fd-card-foreground: var(--color-nxw-bone);
+  --color-fd-border: var(--color-nxw-steel);
+  --color-fd-primary: var(--color-nxw-cloud);
+  --color-fd-primary-foreground: var(--color-nxw-ink);
+  --color-fd-secondary: var(--color-nxw-raise);
+  --color-fd-secondary-foreground: var(--color-nxw-bone);
+  --color-fd-accent: var(--color-nxw-raise);
+  --color-fd-accent-foreground: var(--color-nxw-bone);
+  --color-fd-ring: var(--color-nxw-hairline);
 }
 
 html,
 body {
-  background: var(--color-nxw-bg);
-  color: var(--color-nxw-text-primary);
+  background: var(--color-nxw-canvas);
+  color: var(--color-nxw-bone);
 }
 
-/* Radial glow - brand teal (matches frontend's `.teal-glow`) */
-.teal-glow {
-  background: radial-gradient(
-    ellipse 80% 60% at 50% -20%,
-    rgba(0, 212, 170, 0.16) 0%,
-    transparent 70%
-  );
+::selection {
+  background: rgba(147, 201, 188, 0.3);
 }
 
-/* Gradient text - brand teal (matches frontend's `.gradient-text-teal`) */
-.gradient-text-teal {
-  background: linear-gradient(135deg, #ffffff 0%, #6ef3d6 45%, #00d4aa 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Page titles use the display face, as on nexalware.com. */
+h1 {
+  font-family: var(--font-display), var(--font-sans), ui-sans-serif, sans-serif;
+  letter-spacing: 0.02em;
 }
 
-.nxw-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  border: 1px solid var(--color-nxw-teal-border);
-  background: var(--color-nxw-teal-dim);
-  padding: 0.35rem 0.85rem;
-  font-size: 0.8125rem;
-  color: var(--color-nxw-teal);
+/* Collapsible sections in pages (<details>), drawn like the site's hairline boxes. */
+.prose details {
+  margin: 1rem 0;
+  border: 1px solid var(--color-nxw-steel);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
 }
 
-.nxw-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--color-nxw-teal);
-  box-shadow: 0 0 8px rgba(0, 212, 170, 0.7);
+.prose details[open] {
+  border-color: var(--color-nxw-hairline);
 }
 
-@keyframes nxw-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
+.prose summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--color-nxw-bone);
 }
-.nxw-dot {
-  animation: nxw-pulse 2s ease-in-out infinite;
+
+.prose details[open] > summary {
+  margin-bottom: 0.75rem;
 }

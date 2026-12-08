@@ -1,0 +1,19 @@
+{
+  "title": "AgentOS",
+  "description": "Open-source engine for building agents",
+  "root": true,
+  "icon": "Hexagon",
+  "pages": [
+    "index",
+    "---Languages---",
+    "python",
+    "typescript",
+    "go",
+    "---For every language---",
+    "architecture",
+    "configuration",
+    "command-line",
+    "security",
+    "troubleshooting"
+  ]
+}

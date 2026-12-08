@@ -1,11 +1,18 @@
 import type { Metadata } from 'next';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './global.css';
 
 const geistSans = Geist({
   variable: '--font-sans',
   subsets: ['latin'],
+  display: 'swap',
+});
+
+const satoshi = localFont({
+  src: './fonts/Satoshi-Variable.woff2',
+  variable: '--font-display',
   display: 'swap',
 });
 
@@ -21,7 +28,7 @@ export const metadata: Metadata = {
     template: '%s · nexalware docs',
   },
   description:
-    'Documentation for Nexalware, infrastructure for AI agents and your own software to act in the physical world - devices, commands, DeviceGrants, rules, schedules, telemetry, and the HTTP/WebSocket API.',
+    'Documentation for Nexalware: Devices, to connect and control hardware, and AgentOS, the open-source operating system for AI agents.',
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_DOCS_URL ?? 'http://localhost:3002',
   ),
@@ -37,14 +44,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: '#0A0F0D',
+  themeColor: '#121317',
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark`}
+      className={`${geistSans.variable} ${geistMono.variable} ${satoshi.variable} dark`}
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen bg-fd-background text-fd-foreground font-sans antialiased">
