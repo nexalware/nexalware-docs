@@ -4,6 +4,7 @@ import { docsRoute } from './shared';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { openapi } from './openapi';
+import { isShown } from './sections.mjs';
 import type { OperationOutput, WebhookOutput } from 'fumadocs-openapi';
 
 const docs = defineDocs({
@@ -19,6 +20,11 @@ const docs = defineDocs({
   },
 });
 
+/** A content source without the files of hidden sections, so they leave the pages, sidebar, search, sitemap and llms.txt. */
+function onlyShown<T extends { files: { path: string }[] }>(content: T): T {
+  return { ...content, files: content.files.filter((file) => isShown(file.path)) };
+}
+
 // Hand-written MDX (content/docs/**) and the OpenAPI reference (virtual pages
 // derived live from public/openapi/openapi.json, grouped by the spec's own
 // tags - "Device Control" vs the "* (dashboard)" tags) are merged into one
@@ -26,8 +32,8 @@ const docs = defineDocs({
 // copy-pasted: it's regenerated from the spec on every dev/build.
 export const source = loader(
   {
-    docs: docs.toFumadocsSource(),
-    openapi: await openapi.staticSource({
+    docs: onlyShown(docs.toFumadocsSource()),
+    openapi: onlyShown(await openapi.staticSource({
       groupBy: 'tag',
       baseDir: 'devices/reference',
       // Default naming mirrors the raw URL path segment-for-segment (every
@@ -46,7 +52,7 @@ export const source = loader(
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/(^-|-$)/g, '');
       },
-    }),
+    })),
   },
   {
     baseUrl: docsRoute,

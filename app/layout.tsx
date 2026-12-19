@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import localFont from 'next/font/local';
+import { shownSections } from '@/lib/sections.mjs';
 import './global.css';
 
 const geistSans = Geist({
@@ -27,8 +28,9 @@ export const metadata: Metadata = {
     default: 'nexalware docs',
     template: '%s · nexalware docs',
   },
-  description:
-    'Documentation for Nexalware: Devices, to connect and control hardware, and AgentOS, the open-source operating system for AI agents.',
+  description: shownSections.includes('devices')
+    ? 'Documentation for Nexalware: Devices, to connect and control hardware, and AgentOS, the open-source operating system for AI agents.'
+    : 'Documentation for Nexalware AgentOS, the open-source operating system for AI agents.',
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_DOCS_URL ?? 'http://localhost:3002',
   ),
