@@ -79,7 +79,7 @@ for text in run:
 - **Limits:** `max_steps`, `timeout` and `max_cost_usd`, enforced by the engine. Each reply says how many steps and tool calls the run took, its `usage` and its `cost_usd`.
 - **Async apps:** `await agent.arun(...)` and `async for text in agent.astream(...)`.
 - **Every step:** `agent.stream(..., events=True)` gives tool calls, progress, approvals and sign-ins as `AgentEvent`s.
-- **Memory:** `memory=True` keeps each conversation (`thread`) in the store the owner chose: a private SQLite file by default, Postgres, or none. `agent.forget(thread)` deletes one. Images are never kept.
+- **Memory:** `memory=True` keeps each conversation (`thread`) in the store the owner chose: a private SQLite file by default, Postgres, or none. `agent.forget(thread)` deletes one. Images are never kept. In a long conversation, old tool results such as web pages are sent to the model short, so each message costs less; nothing is deleted, and the agent opens one again when it needs it. `Agent(shorten_old_results=False)` sends everything every time.
 - **Tools:** use `@tool(parallel=False)` for a function that must never run twice at once. A `ToolContext` parameter tells a tool which user and conversation it works for.
 - **From the terminal:** `nexalware agentos run "task"` tries an agent and shows its steps and cost.
 
@@ -99,6 +99,30 @@ print(writer.run("Write a short brief on soil sensors.").text)
 
 - An agent used as a tool sees only the task it was given. Its time and cost count towards the caller's limits, and teams nest at most 3 levels deep.
 - **Crew agents:** for a request with independent parts, an agent can start crew agents that work at the same time and combine their answers, with no extra code. They share the agent's limits and approver. `crew_agents=0` turns them off.
+
+## Plans for requests with several tasks
+
+For a request such as "check my site, fix it, then email my users", the agent makes a plan. The engine keeps the order, so nothing starts before what it waits for. When a task fails twice or the person says no, the plan pauses and the agent asks them what to do. With `memory=True` the plan is saved, so they can answer later, even after a restart. They can also say they did a task themselves, and the rest carries on.
+
+Show it as a checklist:
+
+```python
+from nexalware_agentos import Agent, toolbox
+
+agent = Agent(tools=[toolbox.web_search, toolbox.web_fetch])
+
+with agent.stream("Find the capital of Kenya, then its population, then write one line with both.", events=True) as run:
+    for event in run:
+        if event.kind == "plan" and event.plan is not None:
+            for task in event.plan.tasks:
+                print(f"[{task.status}] {task.label}")
+            if event.plan.paused:
+                print("Paused:", event.plan.paused)
+        elif event.kind == "done" and event.reply is not None:
+            print(event.reply.text)
+```
+
+Only models that can lead crew agents make plans; a short request may be done without one.
 
 ## Actions that need a yes first
 
@@ -172,7 +196,7 @@ Commands run in a sandbox: macOS's own, and bubblewrap on Linux. The sandbox let
 An MCP server offers tools someone else made, such as GitHub's, Slack's or a database's. Any of them works with one line, whether it is a program on this computer or a server on the internet.
 
 ```python
-from nexalware_agentos import MCP, Agent, ask_in_terminal
+from nexalware_agentos import MCP, Agent, Labels, ask_in_terminal
 
 notes = MCP("notes", start_command="npx @modelcontextprotocol/server-filesystem ~/notes")
 github = MCP(
@@ -183,8 +207,10 @@ github = MCP(
 )
 
 agent = Agent(tools=[notes, github], approver=ask_in_terminal)
-agent.run("Which of my notes mention the release? Then list this week's commits.")
+agent.run("Which of my notes mention the release? Then list this week's commits.", labels=Labels(user="me"))
 ```
+
+`Labels(user="me")` says whose accounts to use. In an app for many people, give each person's own id.
 
 <details>
 <summary>Every MCP setting</summary>
@@ -198,7 +224,9 @@ agent.run("Which of my notes mention the release? Then list this week's commits.
 | `use_only_these_tools=[...]` | The agent gets only these tools |
 | `never_use_these_tools=[...]` | The agent never gets these. The model does not even see them |
 | `run_without_asking=[...]` | These run without asking. **Every other tool asks first** |
-| `each_user_has_own_account=True` | Each user of your app signs in with their own account, or brings their own key with `run(..., user_secrets={...})` |
+| `always_show_these_tools=[...]` | The model has these from the start; it finds the others when it needs them |
+| `about="hosts our websites"` | What it is for, in a few words, so the model knows when to look here |
+| `each_user_has_own_account=False` | Everyone shares one account, or the keys in your `.env`. Without it, each user of your app uses their own, so nobody ever gets another person's: say who with `labels=Labels(user="ada")`, and they sign in, or pass their keys with `agent.run(..., user_secrets={"GITHUB_TOKEN": token})`, kept in memory for that run only. For a program only you use, `Labels(user="me")` is enough |
 | `download_if_missing=True` | Let `npx`, `uvx` and `docker` download what the command needs. Off by default |
 | `seconds_per_call=120` | How long one call may take. 60 by default |
 | `sign_in_app_id`, `sign_in_app_secret` | For services that do not let apps register themselves: the names in `.env` of the app you registered with the service |
@@ -208,7 +236,26 @@ agent.run("Which of my notes mention the release? Then list this week's commits.
 - **Look before you use it:** `notes.check()` returns each problem with steps to fix it. `notes.tools()` lists every tool, whether the agent gets it and whether it asks first. `notes.call("tool", **arguments)` calls one tool from your code, with no AI cost. In the terminal, use `nexalware agentos mcp check` and `mcp tools`.
 - **Signing in, with no tokens to copy:** the first time an agent uses a server that needs an account, the person gets a link, which opens in the browser by default (`Agent(ask_to_sign_in=...)` changes how). They sign in and the agent carries on. Sign-ins are kept encrypted on your machine and renewed automatically. `github.sign_in()` signs in now, and `nexalware agentos mcp sign-ins` lists sign-ins.
 - **Nothing downloads by itself:** `npx`, `uvx` and `docker` are started so they never download. A missing program or package is explained with steps, and `nexalware agentos mcp install -- <command>` says what will be downloaded and asks first.
-- **Existing setups work:** `MCP.load("mcp.json")` reads the file Claude Desktop, Cursor and VS Code use. Keys typed into that file are never used; they are read from `.env` by name.
+- **Existing setups work:** `MCP.load("mcp.json")` reads the file Claude Desktop, Cursor and VS Code use. Keys typed into that file are never used; they are read from `.env` by name, and only with `each_user_has_own_account=False`, which shares them with everyone who uses your program.
+
+**Many tools.** Some servers offer hundreds of tools. The agent starts with the ones that fit the message and finds others when it needs them, so you change nothing. `Agent(find_tools="when_there_are_many")` does that only past 30 tools or about 15,000 tokens of them, and `"never"` sends every tool at every step.
+
+**Services not connected yet.** Tell the agent what a person could connect, and it says so when a task needs it. You get an event to show a button:
+
+```python
+from nexalware_agentos import Agent, Labels
+
+agent = Agent(can_be_connected={"notion": "pages and notes", "gmail": "email"})
+
+with agent.stream("Save in my Notion notes: buy milk.", labels=Labels(user="ada"), events=True) as run:
+    for event in run:
+        if event.progress == "service_can_be_connected":
+            print(f"[Connect {event.service}] {event.message}")
+        elif event.kind == "done" and event.reply is not None:
+            print(event.reply.text)
+```
+
+Once they connect it, add its `MCP(...)` to the agent for their next message.
 
 ## Tool drivers
 

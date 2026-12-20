@@ -19,6 +19,7 @@ listen = "unix:.nexalware/engine.sock"        # or "tcp:127.0.0.1:7233"; other h
 
 [models]
 fallback_models = []                          # empty: the catalog chooses
+most_per_million_output_tokens = 25           # dearer models are used only when your code names them
 [models.providers.acme-vllm]                  # any OpenAI-compatible server
 kind = "openai_compatible"
 base_url = "https://llm.acme.internal/v1"

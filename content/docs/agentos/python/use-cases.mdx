@@ -307,6 +307,7 @@ github = MCP(
     "github",
     url="https://api.githubcopilot.com/mcp/",
     headers={"Authorization": "Bearer {GITHUB_TOKEN}"},
+    each_user_has_own_account=False,   # everyone uses this one key
     run_without_asking=["get_me", "list_commits"],
     never_use_these_tools=["delete_file"],
 )
@@ -318,7 +319,7 @@ agent = Agent(tools=[notes, github], approver=ask_in_terminal)
 print(agent.run("Which of my notes mention the release? Then list this week's commits.").text)
 ```
 
-`{GITHUB_TOKEN}` is read from `.env`, so put `GITHUB_TOKEN=...` there. To let each user sign in with their own account in the browser instead of a token:
+`{GITHUB_TOKEN}` is read from `.env`, so put `GITHUB_TOKEN=...` there. `each_user_has_own_account=False` is needed because normally nobody gets to use your key. To let each user sign in with their own account in the browser instead of a token:
 
 ```python
 import webbrowser
@@ -332,7 +333,7 @@ def show_link(request: SignInRequest) -> None:
     webbrowser.open(request.link)
 
 
-github = MCP("github", url="https://api.githubcopilot.com/mcp/", each_user_has_own_account=True)
+github = MCP("github", url="https://api.githubcopilot.com/mcp/")
 agent = Agent(tools=[github], ask_to_sign_in=show_link)
 print(agent.run("List my open pull requests.", labels=Labels(user="ada")).text)
 ```
@@ -862,7 +863,13 @@ ALWAYS_FINE = {"read_file", "list_folder"}
 def my_approver(request: ApprovalRequest) -> Approval:
     if request.tool in ALWAYS_FINE:
         return Approval(True, approver="rules")
-    print(f"The agent wants to {request.asks or 'use ' + request.tool}: {request.summary}")
+    print(f"Your assistant wants to {request.action}.")
+    if request.why:
+        print(f"Why: {request.why}")
+    for name, value in request.details.items():
+        print(f"{name}: {value}")
+    if request.warning:
+        print(request.warning)
     if request.amount is not None and request.amount > 20:
         return Approval(False, reason="over my $20 limit", approver="rules")
     yes = input("Allow? [y/N] ").strip().lower() == "y"

@@ -51,8 +51,8 @@ Nothing is downloaded by itself. Run the command the message gives, `nexalware a
 <details>
 <summary>The sign-in page's port is in use</summary>
 
-Another program is using port 47619.
-1. Under `[tools.mcp]` in `nexalware.toml`, set `sign_in_return_address = "http://127.0.0.1:<another port>/nexalware/signed-in"`.
+From 0.3.0, when another program, such as a second AgentOS project, is using port 47619, the engine moves to the next free port up to 47628 by itself. You see this message only when all ten ports are taken, or when you registered your own app with the service (`sign_in_app_id`) using port 47619, which must stay the same.
+1. Stop the program using the port, or under `[tools.mcp]` in `nexalware.toml`, set `sign_in_return_address = "http://127.0.0.1:<another port>/nexalware/signed-in"`.
 2. Restart the engine.
 
 </details>
